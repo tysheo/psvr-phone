@@ -1,0 +1,75 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Detector and wire self-test
+        continue-on-error: true
+        run: |
+          swiftc -O PSVRPhone/Detector.swift PSVRPhone/Wire.swift Tests/main.swift -o "$RUNNER_TEMP/selftest"
+          "$RUNNER_TEMP/selftest"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned, iphoneos, Release)
+        run: |
+          set +e
+          xcodebuild \
+            -project PSVRPhone.xcodeproj \
+            -scheme PSVRPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1
+          status=$?
+          echo "xcodebuild exit $status"
+          echo "---- errors ----"
+          grep -E "error:|\*\* BUILD" build.log | sort -u | head -150
+          echo "---- warnings ----"
+          grep -E "warning:" build.log | sort -u | head -80
+          if [ $status -ne 0 ]; then tail -60 build.log; fi
+          exit $status
+
+      - name: Package unsigned .ipa
+        run: |
+          APP=build/Build/Products/Release-iphoneos/PSVRPhone.app
+          test -d "$APP"
+          plutil -p "$APP/Info.plist"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry PSVRPhone.ipa Payload
+          ls -l PSVRPhone.ipa
+
+      - name: Upload .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PSVRPhone-ipa
+          path: PSVRPhone.ipa
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
