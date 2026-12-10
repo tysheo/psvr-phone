@@ -258,8 +258,6 @@ final class Tracker: NSObject, ARSessionDelegate {
             @unknown default:
                 why = "unknown"
             }
-        @unknown default:
-            track = "notavail"
         }
 
         if streaming {

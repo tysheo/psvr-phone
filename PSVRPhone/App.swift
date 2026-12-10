@@ -156,14 +156,17 @@ struct ContentView: View {
                     .font(.system(size: 40, weight: .bold, design: .monospaced))
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
-                InfoRow(label: "Tracking", value: model.tracking)
-                InfoRow(label: "Laptop", value: model.laptop)
-                InfoRow(label: "Frames", value: model.frames)
-                InfoRow(label: "Balls", value: model.balls)
-                InfoRow(label: "Floor", value: model.floor)
-                InfoRow(label: "Camera", value: model.camera)
-                InfoRow(label: "Network", value: model.network)
-                InfoRow(label: "Phone", value: model.device)
+                // ViewBuilder takes at most 10 children, so the rows sit in a Group.
+                Group {
+                    InfoRow(label: "Tracking", value: model.tracking)
+                    InfoRow(label: "Laptop", value: model.laptop)
+                    InfoRow(label: "Frames", value: model.frames)
+                    InfoRow(label: "Balls", value: model.balls)
+                    InfoRow(label: "Floor", value: model.floor)
+                    InfoRow(label: "Camera", value: model.camera)
+                    InfoRow(label: "Network", value: model.network)
+                    InfoRow(label: "Phone", value: model.device)
+                }
                 if !model.problem.isEmpty {
                     Text(model.problem)
                         .font(.system(size: 20, weight: .semibold, design: .monospaced))
